@@ -124,7 +124,7 @@ done
 if [ $MINIMAL = 0 ]; then
   log "mise"
   [ -x "$HOME_DIR/.local/bin/mise" ] || as_user 'curl -fsSL https://mise.run | sh'
-  as_user '$HOME/.local/bin/mise use -g node@lts'
+  as_user '$HOME/.local/bin/mise use -g node@lts uv@0.9.5'
 
   log "cargo tools"
   if [ ! -x "$HOME_DIR/.cargo/bin/cargo-binstall" ]; then
