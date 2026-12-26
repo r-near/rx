@@ -34,6 +34,20 @@ eq "data disk is XFS after restart" xfs "$(boxroot 'findmnt -n -o FSTYPE /data')
 box 'echo r >/data/rx/reflink-probe && cp --reflink=always /data/rx/reflink-probe /data/rx/reflink-probe2' &&
   ok "reflink works on the data disk (snapshots are instant)" || nok "reflink failed on the data disk"
 
+# --- a stalled shared connection: the probe retires the master; sessions on it live on ---
+rx ps >/dev/null 2>&1
+sock=$(find "$RX_CONTROL_DIR" -name 'rx-*' | head -1); ino=$(stat -f %i "$sock")
+moved() { [ "$(stat -f %i "$sock" 2>/dev/null)" != "$ino" ]; }
+rx sh -- 'sleep 3; echo survived' >"$W/live.out" 2>&1 & lp=$!
+wait_for 10 boxroot 'pgrep -f "sleep 3; echo survived"' || nok "live session did not start"
+docker pause "$C" >/dev/null
+rx ps >/dev/null 2>&1 & pp=$!
+wait_for 40 moved && ok "a stalled probe retires the shared master" || nok "probe did not retire the master"
+docker unpause "$C" >/dev/null
+wait $pp; eq "rx ps after a stalled probe succeeds" 0 $?
+wait $lp; eq "a live session survives the master's retirement" "0 survived" "$? $(cat "$W/live.out")"
+wait_for 15 boxroot '[ "$(pgrep -cf "^sshd: [^ ]+@")" -le 1 ]' && ok "the retired master exits after its last session" || nok "retired master lingers"
+
 # --- wake: box stopped, rx run starts it through gcloud and succeeds ---
 docker stop -t 2 "$C" >/dev/null
 : >"$RX_TEST_GCLOUD_LOG"

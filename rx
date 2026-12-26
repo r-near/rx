@@ -297,13 +297,13 @@ rcall() { # [-x] <subcommand> [token-safe args]: run the box half; ships itself 
     f=.rx/bin/rx-$HASH; [ -x \$f ] || { cp \$d/rx \$f.\$\$; chmod 755 \$f.\$\$; mv -f \$f.\$\$ \$f; }
     exec \$f __remote \$d $*" < <(COPYFILE_DISABLE=1 tar --format ustar -cf - -C "$ST" .)
 }
-probe() { # does the box answer within a few seconds? kills a hung control master
+probe() { # does the box answer within a few seconds? retires a hung control master; its live sessions run on
   "${SSH[@]}" -o ConnectTimeout=5 -o BatchMode=yes "$HOST" true </dev/null >/dev/null 2>&1 &
   local p=$! n=0
   while kill -0 $p 2>/dev/null; do
     if [ $n -ge 400 ]; then
       kill $p 2>/dev/null; wait $p 2>/dev/null
-      "${SSH[@]}" -O exit "$HOST" >/dev/null 2>&1
+      "${SSH[@]}" -O stop "$HOST" >/dev/null 2>&1
       return 1
     fi
     sleep 0.02; n=$((n + 1))
