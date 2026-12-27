@@ -109,6 +109,8 @@ cleanup() {
   fi
   find "$HOME/.rx/stage" -mindepth 1 -maxdepth 1 -mmin +1440 -exec sh -c 'echo "remove $1"; [ -n "$2" ] || rm -rf "$1"' _ {} "$dry" \; 2>/dev/null
   find "$HOME/.rx/bin" -name 'rx-*' -mtime +30 -exec sh -c 'echo "remove $1"; [ -n "$2" ] || rm -f "$1"' _ {} "$dry" \; 2>/dev/null
+  local m=$HOME/.local/bin/mbx
+  [ ! -x "$m" ] || "$m" gc ${dry:+--dry-run} # mbx collects only after a cargo build
   true
 }
 

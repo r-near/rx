@@ -87,3 +87,10 @@ box 'pkill -f "^sleep 61"; rx-box cleanup' >/dev/null
 box 'test ! -e ~/rx/scratch/s_busy' && ok "scratch dir pruned once nothing uses it" || nok "unused scratch dir kept"
 out=$(rx ps); hasnt "ps no longer lists the pruned job" oldjob "$out"
 has "ps still lists the recent job" newjob "$out"
+has "cleanup dry run passes --dry-run to mbx gc" "have evicted" "$(box 'rx-box cleanup --dry-run')"
+# The real unit: User=dev with no login PATH, unlike box's bash -l.
+eq "cleanup unit succeeds" success "$(boxroot 'systemctl start rx-cleanup.service; systemctl show -p Result --value rx-cleanup.service')"
+out=$(boxroot 'journalctl -u rx-cleanup -b --no-pager')
+has "cleanup unit runs mbx gc" "logical remain" "$out"
+hasnt "cleanup unit finds every command" "not found" "$out"
+hasnt "cleanup unit finds every file" "No such file" "$out"
